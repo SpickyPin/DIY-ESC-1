@@ -1,0 +1,21 @@
+# KiCad history and backups
+.history/
+*-backups/
+*.bak
+
+# Local settings
+*.kicad_prl
+
+# Temporary files
+*.lck
+~*.lck
+*.log
+
+# STM32 compiled firmware
+Debug/
+Release/
+build/
+*.o
+*.elf
+*.hex
+*.bin
