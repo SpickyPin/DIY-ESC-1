@@ -1,21 +1,29 @@
-# KiCad history and backups
-.history/
+# KiCad backups and history
 *-backups/
+*.kicad_pcb-bak
+*.sch-bak
 *.bak
-
-# Local settings
+*.bck
+*.000
+*.kicad_sch-bak
 *.kicad_prl
-
-# Temporary files
 *.lck
 ~*.lck
-*.log
+fp-info-cache
+_autosave-*
 
-# STM32 compiled firmware
+# STM32 firmware build files
+build/
 Debug/
 Release/
-build/
 *.o
 *.elf
-*.hex
+*.map
 *.bin
+*.hex
+CMakeCache.txt
+CMakeFiles/
+
+# Operating system files
+Thumbs.db
+.DS_Store
