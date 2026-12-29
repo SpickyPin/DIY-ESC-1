@@ -4,7 +4,7 @@
 #include "stm32f051x8.h"
 #include <stdint.h>
 
-void DRV_SPI_Transfer(uint16_t message){
+uint16_t DRV_SPI_Comm(uint16_t message){
 
     // Write nSCS high
     GPIOB->BSRR = (1 << 22);
@@ -19,13 +19,14 @@ void DRV_SPI_Transfer(uint16_t message){
     while(SPI1->SR & (1 << 7)); // Wait for BSY flag
 
     if(response != message){
-        // Write error
+        // Write error, ONLY FOR WRITE NOT READ
         // Code fix, most likely just loop
     }
 
     // Set nSCS low
     GPIOB->BSRR = (1 << 6);
 
+    return response;
 }
 
 void ESC_Init(volatile uint16_t *DMA_Write){
@@ -39,27 +40,25 @@ void ESC_Init(volatile uint16_t *DMA_Write){
     // Enable counter timer, TIM14
     TIM14->CR1 |= 1;
 
-    // Disable ADC, calibrate, renable
+    // Disable ADC, calibrate, renable for conversion
     ADC1->CR &= ~(1);
     ADC1->ADCAL |= (1 << 31);
     while((ADC1->CR & (1 << 31)) != 0); // Reads 1 if calibration in progress
             // Add some way to exit if it never does calibrate (after some time)
     ADC1->CR |= (1);
+    ADC1->CR |= (1 << 2);
 
     // Configure DRV via SPI
     SPI1->CR1 |= (1 << 6);
     GPIOB->BSRR = (1 << 9); // Wake DRV
     delay_ms(1);            // Wake time
 
-    DRV_SPI_Transfer((0x02 << 11) | 0x084); // Basic configurations
-    DRV_SPI_Transfer((0x03 << 11) | 0x311); // MOSFET high current driver
-    DRV_SPI_Transfer((0x04 << 11) | 0x711); // MOSFET low current driver
+    (void)DRV_SPI_Comm((0x02 << 11) | 0x084); // Basic configurations
+    (void)DRV_SPI_Comm((0x03 << 11) | 0x311); // MOSFET high current driver
+    (void)DRV_SPI_Comm((0x04 << 11) | 0x711); // MOSFET low current driver
 
     GPIOB->BSRR = (1 << 24); // Disable motor driver via ENABLE (optional)
     delay_ms(1); // Sleep time
-
-    // Enable ADC conversion
-    ADC1->CR |= (1 << 2);
 
     // Dshot initialisation
     TIM2->CNT = 0;
@@ -87,10 +86,6 @@ void ESC_Init(volatile uint16_t *DMA_Write){
     // Configure and enable interrupt in NVIC
     NVIC_SetPriority(EXTI4_15_IRQn, 0);
     NVIC_EnableIRQ(EXTI4_15_IRQn);
-
-
-
-
 }
 
 // Delay functions, timer scaled to 1,000,000 Hz 
@@ -108,4 +103,26 @@ void delay_ms(uint16_t ms){
 // Change driver inputs to ensure 6 step commutation is maintained (holy yap)
 void ESC_Update(void){
     
+}
+
+// If fault detected, disarm motor driver and decode fault message
+void ESC_Fault_Shutdown(void){
+    // Disable all PWM, write GPIO low
+    TIM1->BDTR &= ~(1 << 15);
+
+    // Stop ADC & Dshot conversion
+    ADC1->CR |= (1 << 4);
+    while(ADC1->CR & (1 << 4));
+
+    ADC1->CR |= (1 << 1);
+    while(ADC1->CR & (1 << 1));
+
+    TIM2->DIER &= ~((1 << 1) | (1 << 2));
+    TIM2->CCER &= ~((1) | (1 << 4));
+
+    // Read fault message & disable DRV
+    uint16_t fault1 = DRV_SPI_Comm((1 << 15));
+    uint16_t fault2 = DRV_SPI_Comm((1 << 15) | (1 << 11));
+    GPIOB->BSRR = (1 << 24);
+        // Code for fault interpretation
 }
