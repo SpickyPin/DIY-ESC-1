@@ -86,6 +86,11 @@ void ESC_Init(volatile uint16_t *DMA_Write){
     // Configure and enable interrupt in NVIC
     NVIC_SetPriority(EXTI4_15_IRQn, 0);
     NVIC_EnableIRQ(EXTI4_15_IRQn);
+
+    // Re-enable PWM timers
+    TIM1->CR1 |= (1);
+    TIM1->BDTR |= (1 << 15);
+    (void)DRV_SPI_Comm((0x02 << 11) | 0x080U); // Remove COAST on DRV
 }
 
 // Delay functions, timer scaled to 1,000,000 Hz 
@@ -125,4 +130,82 @@ void ESC_Fault_Shutdown(void){
     uint16_t fault2 = DRV_SPI_Comm((1 << 15) | (1 << 11));
     GPIOB->BSRR = (1 << 24);
         // Code for fault interpretation
+}
+
+// 6-Step Commutation
+void Motor_Step(uint8_t Step, uint16_t duty){
+    static uint16_t prev_duty = 0;
+
+    if(duty != prev_duty){
+        TIM1->CCR1 = duty;
+        TIM1->CCR2 = duty;
+        TIM1->CCR3 = duty;
+    }
+
+    switch(Step){
+        case 0:     // AH, BL
+            TIM1->CCMR1 &= ~((7 << 4) | (7 << 12));
+            TIM1->CCMR1 |= (6 << 4) | (5 << 12);
+
+            TIM1->CCMR2 &= ~(7 << 4);
+
+            TIM1->CCER = (1) | (1 << 6);
+        break;
+
+        case 1:     // AH, CL
+            TIM1->CCMR1 &= ~((7 << 4) | (7 << 12));
+            TIM1->CCMR1 |= (6 << 4);
+
+            TIM1->CCMR2 &= ~(7 << 4);
+            TIM1->CCMR2 |= (5 << 4);
+
+            TIM1->CCER = (1) | (1 << 10);
+        break;
+
+        case 2:     // BH, CL
+            TIM1->CCMR1 &= ~((7 << 4) | (7 << 12));
+            TIM1->CCMR1 |= (6 << 12);
+
+            TIM1->CCMR2 &= ~(7 << 4);
+            TIM1->CCMR2 |= (5 << 4);
+
+            TIM1->CCER = (1 << 4) | (1 << 10);
+        break;
+
+        case 3:     // BH, AL
+            TIM1->CCMR1 &= ~((7 << 4) | (7 << 12));
+            TIM1->CCMR1 |= (5 << 4) | (6 << 12);
+
+            TIM1->CCMR2 &= ~(7 << 4);
+
+            TIM1->CCER = (1 << 4) | (1 << 2);
+        break;
+
+        case 4:     // CH, AL
+            TIM1->CCMR1 &= ~((7 << 4) | (7 << 12));
+            TIM1->CCMR1 |= (5 << 4);
+
+            TIM1->CCMR2 &= ~(7 << 4);
+            TIM1->CCMR2 |= (6 << 4);
+
+            TIM1->CCER = (1 << 8) | (1 << 2);
+        break;
+
+        case 5:     // CH, BL
+            TIM1->CCMR1 &= ~((7 << 4) | (7 << 12));
+            TIM1->CCMR1 |= (5 << 12);
+
+            TIM1->CCMR2 &= ~(7 << 4);
+            TIM1->CCMR2 |= (6 << 4);
+
+            TIM1->CCER = (1 << 8) | (1 << 6);
+        break;
+
+        default:    // Disable output
+            TIM1->BDTR &= ~(1U << 15);
+            TIM1->CCER = 0;
+        break;
+    }
+
+    prev_duty = duty;
 }
