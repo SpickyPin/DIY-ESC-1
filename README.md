@@ -10,13 +10,13 @@ To challenge myself further, I decided to use pure register level code in C thro
 
 Below is the documents & datasheets I used in both the firmware and hardware of this project:
 
-    - STM32F051K8Ux data sheet:
+    STM32F051K8Ux data sheet:
     https://www.st.com/resource/en/datasheet/stm32f051c4.pdf
 
-    - DRV832x data sheet:
+    DRV832x data sheet:
     https://www.ti.com/lit/ds/symlink/drv8320r.pdf
 
-    - STM32F0x1 reference manual:
+    STM32F0x1 reference manual:
     https://www.st.com/resource/en/reference_manual/DM00031936.pdf
 
 
