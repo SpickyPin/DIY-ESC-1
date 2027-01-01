@@ -9,7 +9,6 @@ Hey, this is my first major Embedded project. This project is a singular Electro
 To challenge myself further, I decided to use pure register level code in C throughout the firmware portion of this project, allowing me to develop a higher understanding of the hardware within the STM32 and overall microcontrollers/processers. I also utilised the DRV320x gate drivers SPI communication to teach myself on how to use SPI myself, this being my first time using it.
 
 Below is the documents & datasheets I used in both the firmware and hardware of this project:
- - Reference manual is essential for understanding firmware
 
     - STM32F051K8Ux data sheet:
     https://www.st.com/resource/en/datasheet/stm32f051c4.pdf
